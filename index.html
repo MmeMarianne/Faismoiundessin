@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dessine & Devine 🎨</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+    :root {
+      --jaune:    #FFD93D;
+      --orange:   #FF6B35;
+      --bleu:     #4ECDC4;
+      --violet:   #A855F7;
+      --fond:     #1a1a2e;
+      --carte:    #16213e;
+      --carte2:   #0f3460;
+      --texte:    #e2e8f0;
+      --vert:     #22c55e;
+      --rouge:    #ef4444;
+      --radius:   16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--fond);
+      color: var(--texte);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== ÉCRAN D'ACCUEIL ===== */
+    #ecran-accueil {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 0%, #2d1b6e 0%, var(--fond) 70%);
+    }
+
+    .logo {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      background: linear-gradient(135deg, var(--jaune), var(--orange), var(--bleu));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.25rem;
+      filter: drop-shadow(0 0 30px rgba(255,107,53,0.4));
+    }
+
+    .sous-titre {
+      font-size: 1.1rem;
+      color: #94a3b8;
+      margin-bottom: 3rem;
+      letter-spacing: 0.05em;
+    }
+
+    .carte-accueil {
+      background: var(--carte);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 2rem;
+      background: var(--fond);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #64748b;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.actif {
+      background: var(--violet);
+      color: white;
+    }
+
+    .panneau { display: none; }
+    .panneau.actif { display: block; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      background: var(--fond);
+      border: 2px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      color: var(--texte);
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: border-color 0.2s;
+      margin-bottom: 1.2rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--violet);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.15rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-principal {
+      background: linear-gradient(135deg, var(--orange), var(--violet));
+      color: white;
+      box-shadow: 0 8px 25px rgba(168,85,247,0.35);
+    }
+
+    .btn-principal:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(168,85,247,0.5);
+    }
+
+    .btn-secondaire {
+      background: var(--carte2);
+      color: var(--texte);
+      border: 2px solid rgba(255,255,255,0.1);
+    }
+
+    .btn-secondaire:hover { background: rgba(255,255,255,0.1); }
+
+    .info-salle {
+      text-align: center;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: rgba(78,205,196,0.1);
+      border: 1px solid rgba(78,205,196,0.3);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: var(--bleu);
+    }
+
+    #lien-partage {
+      word-break: break-all;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .btn-copier {
+      margin-top: 0.6rem;
+      padding: 0.4rem 1rem;
+      font-size: 0.85rem;
+      width: auto;
+      display: inline-block;
+    }
+
+    /* ===== SALLE D'ATTENTE ===== */
+    #ecran-attente {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 0%, #1e3a5f 0%, var(--fond) 70%);
+    }
+
+    .titre-attente {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.2rem;
+      color: var(--bleu);
+      margin-bottom: 0.25rem;
+    }
+
+    .sous-attente {
+      color: #94a3b8;
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    .conteneur-attente {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    @media (max-width: 600px) { .conteneur-attente { grid-template-columns: 1fr; } }
+
+    .carte-joueurs {
+      background: var(--carte);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 1.5rem;
+    }
+
+    .titre-carte {
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      color: var(--jaune);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .liste-joueurs {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .joueur-badge {
+      background: var(--carte2);
+      border-radius: 20px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .joueur-badge .emoji { font-size: 1rem; }
+
+    .carte-lien {
+      background: var(--carte);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 1.5rem;
+    }
+
+    .qr-placeholder {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrcode-img { max-width: 100%; height: auto; }
+
+    .lien-boite {
+      background: var(--fond);
+      border-radius: 10px;
+      padding: 0.75rem;
+      font-size: 0.75rem;
+      word-break: break-all;
+      color: var(--bleu);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .btn-demarrer {
+      background: linear-gradient(135deg, var(--vert), var(--bleu));
+      color: white;
+      box-shadow: 0 8px 25px rgba(34,197,94,0.35);
+    }
+
+    .btn-demarrer:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(34,197,94,0.5);
+    }
+
+    .btn-demarrer:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .compteur-joueurs {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 0.6rem;
+      text-align: center;
+    }
+
+    /* ===== CHOIX DU MOT ===== */
+    #ecran-choix-mot {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: rgba(0,0,0,0.85);
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+    }
+
+    .carte-choix {
+      background: var(--carte);
+      border-radius: 24px;
+      padding: 2.5rem;
+      text-align: center;
+      max-width: 500px;
+      width: 90%;
+      border: 2px solid var(--violet);
+      box-shadow: 0 0 60px rgba(168,85,247,0.3);
+    }
+
+    .titre-choix {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.6rem;
+      margin-bottom: 0.5rem;
+      color: var(--jaune);
+    }
+
+    .sous-choix {
+      color: #94a3b8;
+      margin-bottom: 1.5rem;
+    }
+
+    .mots-choix {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-mot {
+      background: var(--carte2);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      color: var(--texte);
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-mot:hover {
+      border-color: var(--violet);
+      background: rgba(168,85,247,0.2);
+      transform: scale(1.02);
+    }
+
+    /* ===== JEU PRINCIPAL ===== */
+    #ecran-jeu {
+      display: none;
+      height: 100vh;
+      flex-direction: column;
+    }
+
+    /* Header du jeu */
+    .jeu-header {
+      background: var(--carte);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .info-round {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      color: var(--jaune);
+    }
+
+    .info-dessinateur {
+      flex: 1;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .mot-indices {
+      flex: 1;
+      text-align: center;
+    }
+
+    .tirets {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.4rem;
+      letter-spacing: 0.15em;
+      color: var(--bleu);
+    }
+
+    .chrono-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chrono {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.8rem;
+      min-width: 2.5ch;
+      text-align: center;
+      transition: color 0.3s;
+    }
+
+    .chrono.urgent { color: var(--rouge); animation: pulse 0.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* Zone de jeu */
+    .jeu-corps {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 200px 1fr 220px;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 900px) {
+      .jeu-corps { grid-template-columns: 1fr; }
+      .col-scores { display: none; }
+    }
+
+    /* Scores */
+    .col-scores {
+      background: var(--carte);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    .scores-titre {
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.75rem;
+    }
+
+    .score-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.5rem;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      transition: background 0.2s;
+    }
+
+    .score-item.dessinateur { background: rgba(168,85,247,0.15); }
+    .score-item.devine { background: rgba(34,197,94,0.15); }
+
+    .score-rang {
+      font-family: 'Fredoka One', cursive;
+      font-size: 0.9rem;
+      color: #64748b;
+      min-width: 20px;
+    }
+
+    .score-nom {
+      flex: 1;
+      font-size: 0.9rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .score-pts {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      color: var(--jaune);
+    }
+
+    /* Canvas */
+    .col-canvas {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a1a;
+      padding: 8px;
+    }
+
+    #canvas {
+      background: white;
+      cursor: crosshair;
+      border-radius: 8px;
+      touch-action: none;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* Outils de dessin */
+    .outils {
+      background: var(--carte);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .palette {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .couleur-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .couleur-btn:hover { transform: scale(1.2); }
+    .couleur-btn.active { border-color: white; transform: scale(1.25); box-shadow: 0 0 0 2px rgba(0,0,0,0.5); }
+
+    .separateur { width: 1px; height: 28px; background: rgba(255,255,255,0.15); }
+
+    .taille-wrap { display: flex; align-items: center; gap: 6px; }
+
+    input[type="range"] {
+      width: 80px;
+      accent-color: var(--violet);
+    }
+
+    .outil-btn {
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.1);
+      background: var(--fond);
+      color: var(--texte);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .outil-btn:hover { border-color: var(--violet); background: rgba(168,85,247,0.15); }
+    .outil-btn.active { border-color: var(--violet); background: rgba(168,85,247,0.3); }
+
+    /* Chat */
+    .col-chat {
+      background: var(--carte);
+      border-left: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+    .message {
+      font-size: 0.85rem;
+      line-height: 1.3;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .message .auteur {
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    .message.bonne-reponse {
+      background: rgba(34,197,94,0.15);
+      border: 1px solid rgba(34,197,94,0.3);
+      color: var(--vert);
+      font-weight: 700;
+    }
+
+    .message.proche {
+      background: rgba(255,217,61,0.12);
+      border: 1px solid rgba(255,217,61,0.3);
+      color: var(--jaune);
+    }
+
+    .message.systeme {
+      color: #64748b;
+      font-style: italic;
+      font-size: 0.8rem;
+      background: transparent;
+    }
+
+    .chat-input-wrap {
+      padding: 0.6rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      gap: 6px;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 0.55rem 0.75rem;
+      background: var(--fond);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      color: var(--texte);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0;
+    }
+
+    .chat-envoyer {
+      padding: 0.55rem 0.85rem;
+      background: var(--violet);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chat-envoyer:hover { background: #9333ea; }
+
+    /* Mot révélé au dessinateur */
+    .mot-dessinateur {
+      background: rgba(168,85,247,0.15);
+      border: 1px solid rgba(168,85,247,0.3);
+      border-radius: 8px;
+      padding: 0.3rem 0.8rem;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: var(--violet);
+      display: none;
+    }
+
+    /* Fin de round overlay */
+    #overlay-fin-round {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .carte-fin-round {
+      background: var(--carte);
+      border-radius: 24px;
+      padding: 2rem 3rem;
+      text-align: center;
+      max-width: 500px;
+      width: 90%;
+      border: 2px solid var(--jaune);
+      box-shadow: 0 0 60px rgba(255,217,61,0.2);
+    }
+
+    .titre-fin-round {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      color: var(--jaune);
+      margin-bottom: 0.25rem;
+    }
+
+    .mot-etait {
+      font-size: 1rem;
+      color: #94a3b8;
+      margin-bottom: 1.5rem;
+    }
+
+    .mot-etait strong {
+      color: var(--texte);
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+    }
+
+    .scores-fin {
+      list-style: none;
+      margin-bottom: 1.5rem;
+    }
+
+    .score-fin-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .score-fin-nom { font-weight: 700; }
+    .score-fin-gain { font-family: 'Fredoka One', cursive; color: var(--vert); }
+    .score-fin-total { font-family: 'Fredoka One', cursive; color: var(--jaune); }
+
+    .prochain-compte {
+      font-size: 0.9rem;
+      color: #64748b;
+    }
+
+    /* Fin de partie */
+    #ecran-fin {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 0%, #2d1b6e 0%, var(--fond) 70%);
+    }
+
+    .trophee {
+      font-size: 5rem;
+      margin-bottom: 1rem;
+      filter: drop-shadow(0 0 20px rgba(255,217,61,0.5));
+    }
+
+    .titre-fin {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.5rem;
+      color: var(--jaune);
+      margin-bottom: 0.5rem;
+    }
+
+    .carte-classement {
+      background: var(--carte);
+      border-radius: 24px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 500px;
+      margin: 2rem 0;
+    }
+
+    .classement-titre {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+      color: var(--bleu);
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .classement-liste { list-style: none; }
+
+    .classement-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .classement-item:nth-child(1) { background: rgba(255,217,61,0.15); border: 1px solid rgba(255,217,61,0.3); }
+    .classement-item:nth-child(2) { background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.2); }
+    .classement-item:nth-child(3) { background: rgba(205,127,50,0.1); border: 1px solid rgba(205,127,50,0.2); }
+
+    .classement-rang { font-size: 1.5rem; }
+    .classement-nom { flex: 1; font-weight: 800; font-size: 1.05rem; }
+    .classement-pts { font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: var(--jaune); }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--vert);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.3s;
+      z-index: 1000;
+      white-space: nowrap;
+    }
+
+    #toast.visible { transform: translateX(-50%) translateY(0); }
+
+    /* Barre de progression chrono */
+    .progress-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--vert), var(--jaune), var(--orange), var(--rouge));
+      transition: width 1s linear;
+    }
+
+    /* Mode spectateur */
+    .badge-spectateur {
+      background: rgba(255,107,53,0.2);
+      border: 1px solid rgba(255,107,53,0.4);
+      color: var(--orange);
+      border-radius: 6px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    #lien-partage-attente {
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== ÉCRAN D'ACCUEIL ===== -->
+<div id="ecran-accueil">
+  <div class="logo">🎨 Dessine & Devine</div>
+  <p class="sous-titre">Le jeu de dessin pour la classe !</p>
+
+  <div class="carte-accueil">
+    <div class="tabs">
+      <button class="tab actif" onclick="changerTab('creer')">Créer une salle</button>
+      <button class="tab" onclick="changerTab('rejoindre')">Rejoindre</button>
+    </div>
+
+    <div id="panneau-creer" class="panneau actif">
+      <label>Ton prénom</label>
+      <input type="text" id="prenom-createur" placeholder="Ex. Sophie" maxlength="20" />
+
+      <label>Nombre de rounds</label>
+      <input type="number" id="nb-rounds" value="3" min="1" max="10" />
+
+      <label>Temps par tour (secondes)</label>
+      <input type="number" id="temps-tour" value="80" min="30" max="180" />
+
+      <button class="btn btn-principal" onclick="creerSalle()">🚀 Créer la salle</button>
+
+      <div id="info-creation" class="info-salle" style="display:none;">
+        <div style="margin-bottom:0.5rem;">🔗 Lien à partager avec les élèves :</div>
+        <div id="lien-partage"></div>
+        <button class="btn btn-secondaire btn-copier" onclick="copierLien()">📋 Copier le lien</button>
+      </div>
+    </div>
+
+    <div id="panneau-rejoindre" class="panneau">
+      <label>Ton prénom</label>
+      <input type="text" id="prenom-rejoindre" placeholder="Ex. Théo" maxlength="20" />
+
+      <label>Code de la salle</label>
+      <input type="text" id="code-salle" placeholder="Ex. ABC123" maxlength="6" />
+
+      <button class="btn btn-principal" onclick="rejoindreSalle()">🎯 Rejoindre la salle</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SALLE D'ATTENTE ===== -->
+<div id="ecran-attente" style="display:none; flex-direction:column; align-items:center; min-height:100vh; padding:2rem; background: radial-gradient(ellipse at 50% 0%, #1e3a5f 0%, var(--fond) 70%);">
+  <div class="titre-attente">🎮 Salle d'attente</div>
+  <div class="sous-attente">En attente des joueurs…</div>
+
+  <div class="conteneur-attente">
+    <div class="carte-joueurs">
+      <div class="titre-carte">👥 Joueurs connectés (<span id="nb-joueurs-count">0</span>/26)</div>
+      <ul class="liste-joueurs" id="liste-joueurs"></ul>
+      <div class="compteur-joueurs" id="msg-attente">En attente d'au moins 2 joueurs…</div>
+    </div>
+
+    <div class="carte-lien">
+      <div class="titre-carte">🔗 Lien d'invitation</div>
+      <div class="qr-placeholder">
+        <img id="qrcode-img" src="" alt="QR Code" style="width:150px;height:150px;" />
+      </div>
+      <div class="lien-boite" id="lien-partage-attente"></div>
+      <button class="btn btn-secondaire" onclick="copierLienAttente()" style="margin-bottom:0.75rem;">📋 Copier le lien</button>
+      <button id="btn-demarrer" class="btn btn-demarrer" onclick="demarrerJeu()" disabled>▶ Démarrer le jeu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OVERLAY CHOIX DU MOT ===== -->
+<div id="ecran-choix-mot" style="display:none; position:fixed; inset:0; z-index:100; background:rgba(0,0,0,0.85); align-items:center; justify-content:center; flex-direction:column;">
+  <div class="carte-choix">
+    <div class="titre-choix">✏️ C'est ton tour !</div>
+    <div class="sous-choix">Choisis un mot à dessiner :</div>
+    <div class="mots-choix" id="choix-mots"></div>
+  </div>
+</div>
+
+<!-- ===== FIN DE ROUND ===== -->
+<div id="overlay-fin-round" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.8); align-items:center; justify-content:center;">
+  <div class="carte-fin-round">
+    <div class="titre-fin-round">⏰ Temps écoulé !</div>
+    <div class="mot-etait">Le mot était : <strong id="mot-revele"></strong></div>
+    <ul class="scores-fin" id="scores-fin-liste"></ul>
+    <div class="prochain-compte">Prochain tour dans <span id="compte-prochain">5</span>s…</div>
+  </div>
+</div>
+
+<!-- ===== JEU PRINCIPAL ===== -->
+<div id="ecran-jeu" style="display:none; height:100vh; flex-direction:column;">
+  
+  <!-- Header -->
+  <div class="jeu-header">
+    <div class="info-round">Round <span id="round-actuel">1</span>/<span id="round-total">3</span></div>
+    
+    <div class="mot-indices">
+      <div class="tirets" id="tirets-mot">_ _ _ _ _</div>
+    </div>
+
+    <div class="mot-dessinateur" id="mot-dessinateur-label"></div>
+
+    <div class="info-dessinateur">
+      🖊️ <span id="nom-dessinateur">?</span> dessine
+    </div>
+
+    <div class="chrono-wrap">
+      <div class="chrono" id="chrono">80</div>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill" style="width:100%"></div>
+  </div>
+
+  <!-- Corps du jeu -->
+  <div class="jeu-corps">
+    <!-- Scores -->
+    <div class="col-scores">
+      <div class="scores-titre">🏆 Scores</div>
+      <div id="liste-scores"></div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="col-canvas">
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="700" height="500"></canvas>
+      </div>
+
+      <div class="outils" id="outils-dessin" style="display:none;">
+        <div class="palette" id="palette-couleurs"></div>
+        <div class="separateur"></div>
+        <div class="taille-wrap">
+          🖌️ <input type="range" id="taille-pinceau" min="2" max="40" value="6" />
+        </div>
+        <div class="separateur"></div>
+        <button class="outil-btn" id="btn-gomme" onclick="toggleGomme()">🧹 Gomme</button>
+        <button class="outil-btn" onclick="remplirCanvas()">🪣 Remplir</button>
+        <button class="outil-btn" onclick="effacerCanvas()" style="color:var(--rouge);">🗑️ Effacer</button>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="col-chat">
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-wrap">
+        <input type="text" class="chat-input" id="chat-input" placeholder="Devine le mot…" maxlength="50" onkeydown="if(event.key==='Enter') envoyerMessage()" />
+        <button class="chat-envoyer" onclick="envoyerMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FIN DE PARTIE ===== -->
+<div id="ecran-fin" style="display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:2rem; background: radial-gradient(ellipse at 50% 0%, #2d1b6e 0%, var(--fond) 70%);">
+  <div class="trophee">🏆</div>
+  <div class="titre-fin">Partie terminée !</div>
+  <p style="color:#94a3b8; margin-bottom:0.5rem;">Voici le classement final :</p>
+
+  <div class="carte-classement">
+    <div class="classement-titre">🎖️ Classement</div>
+    <ol class="classement-liste" id="classement-final"></ol>
+  </div>
+
+  <button class="btn btn-principal" style="max-width:300px;" onclick="retourAccueil()">🔄 Nouvelle partie</button>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getDatabase, ref, set, get, push, onValue, update, remove, serverTimestamp, off
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ===== CONFIGURATION FIREBASE =====
+  // Remplace ces valeurs par ta propre configuration Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyAsOWdvmCu4dyfuf0sge7uhjmblzFjGCd4",
+    authDomain: "skribbl-c60ab.firebaseapp.com",
+    databaseURL: "https://skribbl-c60ab-default-rtdb.firebaseio.com",
+    projectId: "skribbl-c60ab",
+    storageBucket: "skribbl-c60ab.firebasestorage.app",
+    messagingSenderId: "858468171715",
+    appId: "1:858468171715:web:f002fb7e10de72d3f3c776"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // ===== MOTS =====
+  const MOTS = [
+    "Chat","Girafe","Requin","Grenouille","Chauve-souris","Escargot","Flamant rose",
+    "Caméléon","Licorne","Araignée","Pieuvre","Kangourou","Tortue","Hibou",
+    "Pizza","Crème glacée","Banane","Popcorn","Brocoli","Hamburger","Ananas",
+    "Spaghetti","Gâteau","Fromage","Frites","Pomme","Parapluie","Téléphone",
+    "Ciseaux","Clé","Lunettes","Sac à dos","Brosse à dents","Montre","Lampe de poche",
+    "Guitare","Miroir","Balai","Appareil photo","Oreiller","Astronaute","Pirate",
+    "Sorcière","Policier","Ninja","Docteur","Clown","Roi","Reine","Super-héros",
+    "Pompier","Robot","Détective","Bicyclette","Fusée","Skateboard","Ballon",
+    "Sous-marin","Piscine","Hélicoptère","Tente","Danse","Bateau","Train",
+    "Volcan","Arc-en-ciel","Château","Montagne","Plage","Forêt","Nuage","Étoile",
+    "Tour Eiffel","Igloo","Désert","Dormir","Courir","Voler","Pleurer","Pêcher",
+    "Jongler","Conduire","Grimper","Cuisiner","Sauter","Peindre","Nager",
+    "Fantôme","Trésor","Musique","Vent","Labyrinthe","Magie","Secret","Temps",
+    "Chaud","Froid","Amour","Tempête","Cadeau"
+  ];
+
+  const EMOJIS = ["🐱","🦊","🐻","🦁","🐸","🐧","🦋","🌟","🎃","🦄","🐙","🎯","🚀","🎨","🍕","🌈","🏆","🎵","🦖","🎲"];
+  const COULEURS = ["#1a1a1a","#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#a855f7","#ec4899","#ffffff","#92400e","#065f46"];
+
+  // ===== ÉTAT LOCAL =====
+  let monId = null;
+  let monPrenom = "";
+  let monEmoji = "";
+  let codeSalle = "";
+  let estHote = false;
+  let estDessinateur = false;
+  let motActuel = "";
+  let chronoInterval = null;
+  let tempsRestant = 80;
+  let tempsTotal = 80;
+  let nbRounds = 3;
+  let roundActuel = 1;
+  let joueurs = {};
+  let ordreJoueurs = [];
+  let indexDessinateur = 0;
+  let motsTires = new Set();
+  let dessinEnvoyeTimer = null;
+  let aDevineCeTour = false;
+
+  // Canvas
+  let ctx, canvas;
+  let dessin = false;
+  let dernX = 0, dernY = 0;
+  let couleurActuelle = "#1a1a1a";
+  let tailleActuelle = 6;
+  let modeGomme = false;
+  let historiqueDessin = [];
+
+  // ===== FONCTIONS GLOBALES (attachées à window) =====
+
+  window.changerTab = (tab) => {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('actif', (i === 0 && tab === 'creer') || (i === 1 && tab === 'rejoindre')));
+    document.getElementById('panneau-creer').classList.toggle('actif', tab === 'creer');
+    document.getElementById('panneau-rejoindre').classList.toggle('actif', tab === 'rejoindre');
+  };
+
+  window.copierLien = () => {
+    const lien = document.getElementById('lien-partage').textContent;
+    navigator.clipboard.writeText(lien);
+    afficherToast("✅ Lien copié !");
+  };
+
+  window.copierLienAttente = () => {
+    const lien = document.getElementById('lien-partage-attente').textContent;
+    navigator.clipboard.writeText(lien);
+    afficherToast("✅ Lien copié !");
+  };
+
+  window.creerSalle = async () => {
+    monPrenom = document.getElementById('prenom-createur').value.trim();
+    if (!monPrenom) { afficherToast("⚠️ Entre ton prénom !"); return; }
+    nbRounds = parseInt(document.getElementById('nb-rounds').value) || 3;
+    tempsTotal = parseInt(document.getElementById('temps-tour').value) || 80;
+
+    codeSalle = genererCode();
+    monId = "joueur_" + Date.now();
+    monEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    estHote = true;
+
+    const salleRef = ref(db, `salles/${codeSalle}`);
+    await set(salleRef, {
+      hote: monId,
+      statut: "attente",
+      nbRounds,
+      tempsTotal,
+      roundActuel: 0,
+      indexDessinateur: 0,
+      motActuel: "",
+      motsMasques: "",
+      canvasData: ""
+    });
+
+    await set(ref(db, `salles/${codeSalle}/joueurs/${monId}`), {
+      prenom: monPrenom,
+      emoji: monEmoji,
+      score: 0,
+      connecte: true,
+      hote: true
+    });
+
+    const url = window.location.href.split('?')[0] + `?salle=${codeSalle}`;
+    document.getElementById('lien-partage').textContent = url;
+    document.getElementById('info-creation').style.display = 'block';
+
+    genererQR(url);
+    afficherEcranAttente();
+    ecouterSalle();
+  };
+
+  window.rejoindreSalle = async () => {
+    monPrenom = document.getElementById('prenom-rejoindre').value.trim();
+    codeSalle = document.getElementById('code-salle').value.trim().toUpperCase();
+    if (!monPrenom) { afficherToast("⚠️ Entre ton prénom !"); return; }
+    if (!codeSalle) { afficherToast("⚠️ Entre le code de la salle !"); return; }
+
+    const salleRef = ref(db, `salles/${codeSalle}`);
+    const snap = await get(salleRef);
+    if (!snap.exists()) { afficherToast("❌ Salle introuvable !"); return; }
+
+    const nbJoueurs = Object.keys(snap.val().joueurs || {}).length;
+    if (nbJoueurs >= 26) { afficherToast("❌ La salle est pleine !"); return; }
+
+    monId = "joueur_" + Date.now();
+    monEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    estHote = false;
+
+    await set(ref(db, `salles/${codeSalle}/joueurs/${monId}`), {
+      prenom: monPrenom,
+      emoji: monEmoji,
+      score: 0,
+      connecte: true,
+      hote: false
+    });
+
+    nbRounds = snap.val().nbRounds || 3;
+    tempsTotal = snap.val().tempsTotal || 80;
+
+    afficherEcranAttente();
+    ecouterSalle();
+  };
+
+  window.demarrerJeu = async () => {
+    if (!estHote) return;
+    const nbJ = Object.keys(joueurs).length;
+    if (nbJ < 2) { afficherToast("⚠️ Au moins 2 joueurs !"); return; }
+
+    ordreJoueurs = Object.keys(joueurs);
+    await update(ref(db, `salles/${codeSalle}`), {
+      statut: "jeu",
+      roundActuel: 1,
+      indexDessinateur: 0,
+      ordreJoueurs: JSON.stringify(ordreJoueurs)
+    });
+
+    demarrerTour();
+  };
+
+  window.effacerCanvas = () => {
+    if (!estDessinateur) return;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    envoyerCanvas();
+  };
+
+  window.toggleGomme = () => {
+    modeGomme = !modeGomme;
+    document.getElementById('btn-gomme').classList.toggle('active', modeGomme);
+  };
+
+  window.remplirCanvas = () => {
+    if (!estDessinateur) return;
+    ctx.fillStyle = modeGomme ? "white" : couleurActuelle;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    envoyerCanvas();
+  };
+
+  window.envoyerMessage = () => {
+    const input = document.getElementById('chat-input');
+    const texte = input.value.trim();
+    if (!texte) return;
+    input.value = "";
+
+    if (estDessinateur) {
+      afficherMessageChat(monPrenom, texte, monEmoji, false, false);
+      return;
+    }
+
+    const normalise = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const reponse = normalise(texte);
+    const bonne = normalise(motActuel);
+
+    if (reponse === bonne) {
+      if (aDevineCeTour) return;
+      aDevineCeTour = true;
+      const pts = Math.max(50, Math.round(tempsRestant / tempsTotal * 500));
+      const ptsDessinateur = 20;
+
+      update(ref(db, `salles/${codeSalle}/joueurs/${monId}`), {
+        score: (joueurs[monId]?.score || 0) + pts,
+        devine: true
+      });
+      update(ref(db, `salles/${codeSalle}/joueurs/${ordreJoueurs[indexDessinateur]}`), {
+        score: (joueurs[ordreJoueurs[indexDessinateur]]?.score || 0) + ptsDessinateur
+      });
+
+      push(ref(db, `salles/${codeSalle}/chat`), {
+        type: "bonne-reponse",
+        texte: `🎉 ${monPrenom} a trouvé le mot ! (+${pts} pts)`,
+        ts: Date.now()
+      });
+
+      document.getElementById('chat-input').disabled = true;
+      return;
+    }
+
+    // Proche ?
+    const dist = levenshtein(reponse, bonne);
+    const estProche = dist <= 2 && bonne.length > 3;
+
+    push(ref(db, `salles/${codeSalle}/chat`), {
+      type: estProche ? "proche" : "normal",
+      auteur: monPrenom,
+      emoji: monEmoji,
+      texte: estProche ? `🔥 ${monPrenom}: ${texte} (presque !)` : texte,
+      nomBrut: monPrenom,
+      ts: Date.now()
+    });
+  };
+
+  window.retourAccueil = () => {
+    location.href = location.href.split('?')[0];
+  };
+
+  // ===== LOGIQUE PRINCIPALE =====
+
+  function ecouterSalle() {
+    const salleRef = ref(db, `salles/${codeSalle}`);
+
+    onValue(salleRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+
+      // Mise à jour joueurs
+      joueurs = data.joueurs || {};
+      majListeJoueurs();
+      majScores();
+
+      if (data.ordreJoueurs) {
+        try { ordreJoueurs = JSON.parse(data.ordreJoueurs); } catch(e) {}
+      }
+
+      indexDessinateur = data.indexDessinateur || 0;
+      roundActuel = data.roundActuel || 1;
+      nbRounds = data.nbRounds || 3;
+
+      document.getElementById('round-actuel').textContent = roundActuel;
+      document.getElementById('round-total').textContent = nbRounds;
+
+      // Statut
+      if (data.statut === "attente") {
+        // rien de spécial
+      } else if (data.statut === "jeu") {
+        if (document.getElementById('ecran-attente').style.display !== 'none') {
+          cacherTousEcrans();
+          document.getElementById('ecran-jeu').style.display = 'flex';
+          initCanvas();
+        }
+
+        const dessinateurId = ordreJoueurs[indexDessinateur];
+        estDessinateur = (monId === dessinateurId);
+
+        const nomDess = joueurs[dessinateurId]?.prenom || "?";
+        document.getElementById('nom-dessinateur').textContent = nomDess;
+        document.getElementById('outils-dessin').style.display = estDessinateur ? 'flex' : 'none';
+
+        if (estDessinateur) {
+          document.getElementById('mot-dessinateur-label').style.display = 'block';
+          document.getElementById('mot-dessinateur-label').textContent = data.motActuel || "Choisis un mot !";
+          document.getElementById('tirets-mot').textContent = data.motActuel || "";
+          document.getElementById('chat-input').disabled = true;
+        } else {
+          document.getElementById('mot-dessinateur-label').style.display = 'none';
+          document.getElementById('tirets-mot').textContent = data.motsMasques || "_ _ _ _";
+          document.getElementById('chat-input').disabled = aDevineCeTour;
+        }
+
+        // Canvas reçu
+        if (data.canvasData && !estDessinateur) {
+          const img = new Image();
+          img.onload = () => { if (ctx) ctx.drawImage(img, 0, 0); };
+          img.src = data.canvasData;
+        }
+      } else if (data.statut === "fin-round") {
+        afficherFinRound(data);
+      } else if (data.statut === "fin") {
+        afficherFinPartie();
+      }
+    });
+
+    // Chat
+    onValue(ref(db, `salles/${codeSalle}/chat`), (snap) => {
+      if (!snap.exists()) return;
+      const messages = snap.val();
+      const chatEl = document.getElementById('chat-messages');
+      chatEl.innerHTML = "";
+      Object.values(messages).sort((a,b) => a.ts - b.ts).slice(-50).forEach(msg => {
+        const div = document.createElement('div');
+        div.className = 'message ' + (msg.type || 'normal');
+        if (msg.type === 'systeme' || msg.type === 'bonne-reponse' || msg.type === 'proche') {
+          div.textContent = msg.texte;
+        } else {
+          div.innerHTML = `<span class="auteur">${msg.emoji || ''} ${msg.auteur || ''}:</span> ${escHTML(msg.texte)}`;
+        }
+        chatEl.appendChild(div);
+      });
+      chatEl.scrollTop = chatEl.scrollHeight;
+    });
+
+    // Chrono (uniquement hôte le gère)
+    onValue(ref(db, `salles/${codeSalle}/chrono`), (snap) => {
+      if (!snap.exists()) return;
+      const val = snap.val();
+      tempsRestant = val.restant;
+      majChrono();
+    });
+  }
+
+  async function demarrerTour() {
+    if (!estHote) return;
+
+    aDevineCeTour = false;
+    const dessinateurId = ordreJoueurs[indexDessinateur];
+    const mots = choisirMots(3);
+
+    // Reset devine pour tous
+    const updates = {};
+    Object.keys(joueurs).forEach(id => { updates[`salles/${codeSalle}/joueurs/${id}/devine`] = false; });
+    await update(ref(db), updates);
+
+    // Vider canvas
+    await update(ref(db, `salles/${codeSalle}`), { canvasData: "", motActuel: "", motsMasques: "" });
+    if (ctx) { ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+    // Vider chat (garder les 0 derniers messages)
+    await set(ref(db, `salles/${codeSalle}/chat`), null);
+
+    if (monId === dessinateurId) {
+      afficherChoixMot(mots);
+    }
+
+    await update(ref(db, `salles/${codeSalle}`), {
+      statut: "jeu",
+      indexDessinateur,
+      roundActuel
+    });
+  }
+
+  function afficherChoixMot(mots) {
+    const el = document.getElementById('ecran-choix-mot');
+    el.style.display = 'flex';
+    const container = document.getElementById('choix-mots');
+    container.innerHTML = '';
+    mots.forEach(mot => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-mot';
+      btn.textContent = mot;
+      btn.onclick = () => choisirMot(mot);
+      container.appendChild(btn);
+    });
+  }
+
+  async function choisirMot(mot) {
+    document.getElementById('ecran-choix-mot').style.display = 'none';
+    motActuel = mot;
+    motsTires.add(mot);
+
+    const masque = genererMasque(mot);
+    await update(ref(db, `salles/${codeSalle}`), {
+      motActuel: mot,
+      motsMasques: masque
+    });
+
+    push(ref(db, `salles/${codeSalle}/chat`), {
+      type: "systeme",
+      texte: `✏️ ${monPrenom} dessine ! Le mot a ${mot.length} lettres.`,
+      ts: Date.now()
+    });
+
+    demarrerChrono();
+  }
+
+  function demarrerChrono() {
+    if (chronoInterval) clearInterval(chronoInterval);
+    tempsRestant = tempsTotal;
+    majChronoUI();
+
+    update(ref(db, `salles/${codeSalle}/chrono`), { restant: tempsRestant, total: tempsTotal });
+
+    chronoInterval = setInterval(async () => {
+      tempsRestant--;
+      majChronoUI();
+      if (estHote) {
+        await update(ref(db, `salles/${codeSalle}/chrono`), { restant: tempsRestant });
+      }
+
+      if (tempsRestant <= 0) {
+        clearInterval(chronoInterval);
+        if (estHote) finDeTour();
+      }
+    }, 1000);
+  }
+
+  async function finDeTour() {
+    clearInterval(chronoInterval);
+
+    // Vérifier si tout le monde a deviné
+    await update(ref(db, `salles/${codeSalle}`), { statut: "fin-round" });
+
+    setTimeout(async () => {
+      // Avancer
+      indexDessinateur++;
+      if (indexDessinateur >= ordreJoueurs.length) {
+        indexDessinateur = 0;
+        roundActuel++;
+      }
+
+      if (roundActuel > nbRounds) {
+        await update(ref(db, `salles/${codeSalle}`), { statut: "fin" });
+      } else {
+        await update(ref(db, `salles/${codeSalle}`), {
+          indexDessinateur,
+          roundActuel,
+          statut: "jeu"
+        });
+        demarrerTour();
+      }
+    }, 6000);
+  }
+
+  function afficherFinRound(data) {
+    const overlay = document.getElementById('overlay-fin-round');
+    overlay.style.display = 'flex';
+    document.getElementById('mot-revele').textContent = data.motActuel || "?";
+
+    const liste = document.getElementById('scores-fin-liste');
+    liste.innerHTML = '';
+    const triés = Object.entries(joueurs).sort((a,b) => (b[1].score||0) - (a[1].score||0));
+    triés.slice(0,5).forEach(([id, j]) => {
+      const li = document.createElement('li');
+      li.className = 'score-fin-item';
+      li.innerHTML = `<span class="score-fin-nom">${j.emoji || ''} ${j.prenom}</span><span class="score-fin-total">${j.score || 0} pts</span>`;
+      liste.appendChild(li);
+    });
+
+    let compte = 5;
+    const iv = setInterval(() => {
+      compte--;
+      document.getElementById('compte-prochain').textContent = compte;
+      if (compte <= 0) {
+        clearInterval(iv);
+        overlay.style.display = 'none';
+        aDevineCeTour = false;
+        document.getElementById('chat-input').disabled = false;
+      }
+    }, 1000);
+  }
+
+  function afficherFinPartie() {
+    cacherTousEcrans();
+    document.getElementById('ecran-fin').style.display = 'flex';
+
+    const triés = Object.entries(joueurs).sort((a,b) => (b[1].score||0) - (a[1].score||0));
+    const medailles = ["🥇","🥈","🥉"];
+    const ol = document.getElementById('classement-final');
+    ol.innerHTML = '';
+    triés.forEach(([id, j], i) => {
+      const li = document.createElement('li');
+      li.className = 'classement-item';
+      li.innerHTML = `<span class="classement-rang">${medailles[i] || (i+1)+"."}</span><span class="classement-nom">${j.emoji || ''} ${j.prenom}</span><span class="classement-pts">${j.score || 0} pts</span>`;
+      ol.appendChild(li);
+    });
+  }
+
+  // ===== CANVAS =====
+  function initCanvas() {
+    canvas = document.getElementById('canvas');
+    ctx = canvas.getContext('2d');
+
+    // Taille responsive
+    const wrap = canvas.parentElement;
+    const ratio = Math.min(wrap.clientWidth / 700, wrap.clientHeight / 500);
+    canvas.style.width = Math.floor(700 * ratio) + 'px';
+    canvas.style.height = Math.floor(500 * ratio) + 'px';
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    initPalette();
+    initOutils();
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDraw);
+    canvas.addEventListener('mouseleave', stopDraw);
+    canvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(touchToMouse(e)); }, { passive: false });
+    canvas.addEventListener('touchmove', e => { e.preventDefault(); draw(touchToMouse(e)); }, { passive: false });
+    canvas.addEventListener('touchend', stopDraw);
+  }
+
+  function touchToMouse(e) {
+    const t = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return { clientX: t.clientX, clientY: t.clientY, _scaled: true, offsetX: (t.clientX - rect.left) * scaleX, offsetY: (t.clientY - rect.top) * scaleY };
+  }
+
+  function getPos(e) {
+    if (e.offsetX !== undefined && !e._scaled) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return { x: e.offsetX * scaleX, y: e.offsetY * scaleY };
+    }
+    return { x: e.offsetX, y: e.offsetY };
+  }
+
+  function startDraw(e) {
+    if (!estDessinateur) return;
+    dessin = true;
+    const pos = getPos(e);
+    dernX = pos.x; dernY = pos.y;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, (modeGomme ? tailleActuelle * 3 : tailleActuelle) / 2, 0, Math.PI * 2);
+    ctx.fillStyle = modeGomme ? "white" : couleurActuelle;
+    ctx.fill();
+  }
+
+  function draw(e) {
+    if (!dessin || !estDessinateur) return;
+    const pos = getPos(e);
+    ctx.strokeStyle = modeGomme ? "white" : couleurActuelle;
+    ctx.lineWidth = modeGomme ? tailleActuelle * 3 : tailleActuelle;
+    ctx.beginPath();
+    ctx.moveTo(dernX, dernY);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    dernX = pos.x; dernY = pos.y;
+
+    if (dessinEnvoyeTimer) clearTimeout(dessinEnvoyeTimer);
+    dessinEnvoyeTimer = setTimeout(envoyerCanvas, 80);
+  }
+
+  function stopDraw() {
+    dessin = false;
+    if (estDessinateur) envoyerCanvas();
+  }
+
+  function envoyerCanvas() {
+    if (!canvas || !estDessinateur) return;
+    const data = canvas.toDataURL('image/jpeg', 0.5);
+    update(ref(db, `salles/${codeSalle}`), { canvasData: data });
+  }
+
+  function initPalette() {
+    const palette = document.getElementById('palette-couleurs');
+    palette.innerHTML = '';
+    COULEURS.forEach(couleur => {
+      const btn = document.createElement('button');
+      btn.className = 'couleur-btn' + (couleur === couleurActuelle ? ' active' : '');
+      btn.style.background = couleur;
+      btn.onclick = () => {
+        couleurActuelle = couleur;
+        modeGomme = false;
+        document.getElementById('btn-gomme').classList.remove('active');
+        document.querySelectorAll('.couleur-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      palette.appendChild(btn);
+    });
+  }
+
+  function initOutils() {
+    document.getElementById('taille-pinceau').addEventListener('input', e => {
+      tailleActuelle = parseInt(e.target.value);
+    });
+  }
+
+  // ===== UI =====
+  function afficherEcranAttente() {
+    cacherTousEcrans();
+    const el = document.getElementById('ecran-attente');
+    el.style.display = 'flex';
+
+    const url = window.location.href.split('?')[0] + `?salle=${codeSalle}`;
+    document.getElementById('lien-partage-attente').textContent = url;
+    genererQR(url);
+
+    ecouterJoueurs();
+  }
+
+  function ecouterJoueurs() {
+    onValue(ref(db, `salles/${codeSalle}/joueurs`), (snap) => {
+      if (!snap.exists()) return;
+      joueurs = snap.val();
+      majListeJoueurs();
+      const nb = Object.keys(joueurs).length;
+      const btnDem = document.getElementById('btn-demarrer');
+      btnDem.disabled = nb < 2 || !estHote;
+      document.getElementById('msg-attente').textContent = nb < 2
+        ? "En attente d'au moins 2 joueurs…"
+        : estHote ? `${nb} joueur(s) prêt(s). Tu peux démarrer !` : `${nb} joueur(s) prêt(s)…`;
+    });
+  }
+
+  function majListeJoueurs() {
+    const liste = document.getElementById('liste-joueurs');
+    if (!liste) return;
+    liste.innerHTML = '';
+    document.getElementById('nb-joueurs-count').textContent = Object.keys(joueurs).length;
+    Object.values(joueurs).forEach(j => {
+      const li = document.createElement('li');
+      li.className = 'joueur-badge';
+      li.innerHTML = `<span class="emoji">${j.emoji || '👤'}</span>${j.prenom}${j.hote ? ' 👑' : ''}`;
+      liste.appendChild(li);
+    });
+  }
+
+  function majScores() {
+    const el = document.getElementById('liste-scores');
+    if (!el) return;
+    const triés = Object.entries(joueurs).sort((a,b) => (b[1].score||0) - (a[1].score||0));
+    el.innerHTML = '';
+    triés.forEach(([id, j], i) => {
+      const div = document.createElement('div');
+      div.className = 'score-item' + (id === ordreJoueurs[indexDessinateur] ? ' dessinateur' : j.devine ? ' devine' : '');
+      div.innerHTML = `<span class="score-rang">${i+1}</span><span class="score-nom">${j.emoji || ''} ${j.prenom}</span><span class="score-pts">${j.score || 0}</span>`;
+      el.appendChild(div);
+    });
+  }
+
+  function majChrono() {
+    const el = document.getElementById('chrono');
+    if (!el) return;
+    el.textContent = tempsRestant;
+    el.className = 'chrono' + (tempsRestant <= 10 ? ' urgent' : '');
+    const fill = document.getElementById('progress-fill');
+    if (fill) fill.style.width = ((tempsRestant / tempsTotal) * 100) + '%';
+  }
+
+  function majChronoUI() {
+    const el = document.getElementById('chrono');
+    if (!el) return;
+    el.textContent = tempsRestant;
+    el.className = 'chrono' + (tempsRestant <= 10 ? ' urgent' : '');
+    const fill = document.getElementById('progress-fill');
+    if (fill) fill.style.width = ((tempsRestant / tempsTotal) * 100) + '%';
+  }
+
+  function afficherMessageChat(auteur, texte, emoji, bonne, proche) {
+    const chatEl = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'message' + (bonne ? ' bonne-reponse' : proche ? ' proche' : '');
+    div.innerHTML = bonne || proche ? escHTML(texte) : `<span class="auteur">${emoji || ''} ${auteur}:</span> ${escHTML(texte)}`;
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function cacherTousEcrans() {
+    ['ecran-accueil','ecran-attente','ecran-jeu','ecran-fin'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+  }
+
+  function afficherToast(msg, duree = 2500) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('visible');
+    setTimeout(() => el.classList.remove('visible'), duree);
+  }
+
+  function genererQR(url) {
+    const img = document.getElementById('qrcode-img');
+    if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}`;
+  }
+
+  // ===== UTILS =====
+  function genererCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function choisirMots(n) {
+    const disponibles = MOTS.filter(m => !motsTires.has(m));
+    const source = disponibles.length >= n ? disponibles : MOTS;
+    const copies = [...source];
+    const choisis = [];
+    for (let i = 0; i < n && copies.length; i++) {
+      const idx = Math.floor(Math.random() * copies.length);
+      choisis.push(copies.splice(idx, 1)[0]);
+    }
+    return choisis;
+  }
+
+  function genererMasque(mot) {
+    return mot.split('').map(c => c === ' ' ? ' ' : '_').join(' ');
+  }
+
+  function levenshtein(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    return dp[a.length][b.length];
+  }
+
+  function escHTML(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ===== REJOINDRE VIA URL =====
+  window.addEventListener('load', () => {
+    const params = new URLSearchParams(location.search);
+    const salle = params.get('salle');
+    if (salle) {
+      document.getElementById('code-salle').value = salle;
+      window.changerTab('rejoindre');
+      afficherToast("🎮 Salle trouvée ! Entre ton prénom et clique sur Rejoindre.");
+    }
+  });
+
+</script>
+</body>
+</html>
