@@ -1223,46 +1223,71 @@
     envoyerCanvas();
   };
 
-  window.envoyerMessage = () => {
+  window.envoyerMessage = async () => {
     const input = document.getElementById('chat-input');
     const texte = input.value.trim();
     if (!texte) return;
     input.value = "";
 
-    if (estDessinateur) {
-      afficherMessageChat(monPrenom, texte, monEmoji, false, false);
+    // Le dessinateur ne peut pas deviner
+    if (estDessinateur) return;
+
+    // Lire le mot actuel depuis Firebase (source de vérité)
+    const snapMot = await get(ref(db, `salles/${codeSalle}/motActuel`));
+    const motFirebase = snapMot.exists() ? snapMot.val() : "";
+
+    const normalise = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const reponse = normalise(texte);
+    const bonne = normalise(motFirebase);
+
+    if (!bonne) {
+      // Pas encore de mot choisi, message normal
+      push(ref(db, `salles/${codeSalle}/chat`), {
+        type: "normal", auteur: monPrenom, emoji: monEmoji, texte: texte, ts: Date.now()
+      });
       return;
     }
-
-    const normalise = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const reponse = normalise(texte);
-    const bonne = normalise(motActuel);
 
     if (reponse === bonne) {
       if (aDevineCeTour) return;
       aDevineCeTour = true;
       const pts = Math.max(50, Math.round(tempsRestant / tempsTotal * 500));
       const ptsDessinateur = 20;
+      const dessinateurId = ordreJoueurs[indexDessinateur];
+      const scoreActuel = joueurs[monId]?.score || 0;
+      const scoreDessinateur = joueurs[dessinateurId]?.score || 0;
 
-      update(ref(db, `salles/${codeSalle}/joueurs/${monId}`), {
-        score: (joueurs[monId]?.score || 0) + pts,
-        devine: true
+      await update(ref(db, `salles/${codeSalle}/joueurs/${monId}`), {
+        score: scoreActuel + pts, devine: true
       });
-      update(ref(db, `salles/${codeSalle}/joueurs/${ordreJoueurs[indexDessinateur]}`), {
-        score: (joueurs[ordreJoueurs[indexDessinateur]]?.score || 0) + ptsDessinateur
+      await update(ref(db, `salles/${codeSalle}/joueurs/${dessinateurId}`), {
+        score: scoreDessinateur + ptsDessinateur
       });
 
-      push(ref(db, `salles/${codeSalle}/chat`), {
+      // Message sans révéler le mot
+      await push(ref(db, `salles/${codeSalle}/chat`), {
         type: "bonne-reponse",
         texte: `🎉 ${monPrenom} a trouvé le mot ! (+${pts} pts)`,
         ts: Date.now()
       });
 
       document.getElementById('chat-input').disabled = true;
+
+      // Si l'hôte, vérifier si tous ont deviné → fin anticipée du tour
+      if (estHote) {
+        const snapJoueurs = await get(ref(db, `salles/${codeSalle}/joueurs`));
+        const tousJoueurs = snapJoueurs.val() || {};
+        const nonDess = Object.entries(tousJoueurs).filter(([id]) => id !== dessinateurId);
+        const tousDevine = nonDess.length > 0 && nonDess.every(([, j]) => j.devine === true);
+        if (tousDevine) {
+          clearInterval(chronoInterval);
+          setTimeout(() => finDeTour(), 1500);
+        }
+      }
       return;
     }
 
-    // Proche ?
+    // Proche ? (distance de Levenshtein ≤ 2)
     const dist = levenshtein(reponse, bonne);
     const estProche = dist <= 2 && bonne.length > 3;
 
@@ -1270,8 +1295,8 @@
       type: estProche ? "proche" : "normal",
       auteur: monPrenom,
       emoji: monEmoji,
-      texte: estProche ? `🔥 ${monPrenom}: ${texte} (presque !)` : texte,
-      nomBrut: monPrenom,
+      // Si proche, on cache le texte pour ne pas spoiler les autres
+      texte: estProche ? `🔥 ${monPrenom} est très proche !` : texte,
       ts: Date.now()
     });
   };
@@ -1281,6 +1306,10 @@
   };
 
   // ===== LOGIQUE PRINCIPALE =====
+
+  // Garde la trace du dernier timestamp de tour pour détecter un nouveau tour
+  let dernierTourTs = 0;
+  let dernierStatut = "";
 
   function ecouterSalle() {
     const salleRef = ref(db, `salles/${codeSalle}`);
@@ -1301,6 +1330,7 @@
       indexDessinateur = data.indexDessinateur || 0;
       roundActuel = data.roundActuel || 1;
       nbRounds = data.nbRounds || 3;
+      tempsTotal = data.tempsTotal || 80;
 
       document.getElementById('round-actuel').textContent = roundActuel;
       document.getElementById('round-total').textContent = nbRounds;
@@ -1309,6 +1339,7 @@
       if (data.statut === "attente") {
         // rien de spécial
       } else if (data.statut === "jeu") {
+        // Passer à l'écran de jeu si on est encore en attente
         if (document.getElementById('ecran-attente').style.display !== 'none') {
           cacherTousEcrans();
           document.getElementById('ecran-jeu').style.display = 'flex';
@@ -1322,10 +1353,37 @@
         document.getElementById('nom-dessinateur').textContent = nomDess;
         document.getElementById('outils-dessin').style.display = estDessinateur ? 'flex' : 'none';
 
+        // Détecter un nouveau tour (nouveauTourTs a changé)
+        const tourTs = data.nouveauTourTs || 0;
+        if (tourTs !== dernierTourTs && tourTs > 0) {
+          dernierTourTs = tourTs;
+          // Nouveau tour : reset état local
+          aDevineCeTour = false;
+          document.getElementById('chat-input').disabled = false;
+
+          // Effacer le canvas localement
+          if (ctx) {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+
+          // Reset et affichage du chrono pour tout le monde
+          tempsRestant = tempsTotal;
+          majChronoUI();
+
+          // Si c'est moi le dessinateur → afficher le popup de choix de mot
+          if (estDessinateur && data.motsProposer) {
+            try {
+              const mots = JSON.parse(data.motsProposer);
+              afficherChoixMot(mots);
+            } catch(e) {}
+          }
+        }
+
         if (estDessinateur) {
           document.getElementById('mot-dessinateur-label').style.display = 'block';
-          document.getElementById('mot-dessinateur-label').textContent = data.motActuel || "Choisis un mot !";
-          document.getElementById('tirets-mot').textContent = data.motActuel || "";
+          document.getElementById('mot-dessinateur-label').textContent = data.motActuel || "Choisis un mot…";
+          document.getElementById('tirets-mot').textContent = data.motActuel || "En attente du mot…";
           document.getElementById('chat-input').disabled = true;
         } else {
           document.getElementById('mot-dessinateur-label').style.display = 'none';
@@ -1333,17 +1391,29 @@
           document.getElementById('chat-input').disabled = aDevineCeTour;
         }
 
-        // Canvas reçu
-        if (data.canvasData && !estDessinateur) {
+        // Canvas reçu (seulement pour les non-dessinateurs)
+        if (data.canvasData && !estDessinateur && ctx) {
           const img = new Image();
           img.onload = () => { if (ctx) ctx.drawImage(img, 0, 0); };
           img.src = data.canvasData;
         }
+
+        // Sync du chrono depuis Firebase (pour les non-hôtes)
+        // (le listener chrono s'en occupe, mais on maj ici aussi pour le 1er affichage)
+        if (data.chrono && !estHote) {
+          tempsRestant = data.chrono.restant || tempsTotal;
+          majChronoUI();
+        }
+
       } else if (data.statut === "fin-round") {
-        afficherFinRound(data);
+        if (dernierStatut !== "fin-round") {
+          afficherFinRound(data);
+        }
       } else if (data.statut === "fin") {
         afficherFinPartie();
       }
+
+      dernierStatut = data.statut;
     });
 
     // Chat
@@ -1386,16 +1456,17 @@
     Object.keys(joueurs).forEach(id => { updates[`salles/${codeSalle}/joueurs/${id}/devine`] = false; });
     await update(ref(db), updates);
 
-    // Vider canvas
-    await update(ref(db, `salles/${codeSalle}`), { canvasData: "", motActuel: "", motsMasques: "" });
-    if (ctx) { ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-
-    // Vider chat (garder les 0 derniers messages)
+    // Vider canvas, mot, chat
+    await update(ref(db, `salles/${codeSalle}`), {
+      canvasData: "",
+      motActuel: "",
+      motsMasques: "",
+      // Publier les 3 mots proposés dans Firebase pour que le dessinateur les reçoive
+      motsProposer: JSON.stringify(mots),
+      // Signal de nouveau tour : timestamp pour déclencher le chrono chez tous
+      nouveauTourTs: Date.now()
+    });
     await set(ref(db, `salles/${codeSalle}/chat`), null);
-
-    if (monId === dessinateurId) {
-      afficherChoixMot(mots);
-    }
 
     await update(ref(db, `salles/${codeSalle}`), {
       statut: "jeu",
